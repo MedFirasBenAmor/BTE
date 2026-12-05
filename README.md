@@ -44,3 +44,4 @@ npm run build
 ```
 
 Generated `node_modules/`, `dist/`, Vite cache, coverage, local environment files, logs, and editor metadata are excluded from Git. No license is included in this prototype release.
+# BTE

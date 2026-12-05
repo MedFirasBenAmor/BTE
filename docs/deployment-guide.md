@@ -14,7 +14,7 @@ HearLink is a static Vite application. Vercel builds the `main` branch with `npm
 | Production branch | `main` |
 | Environment variables | None required |
 
-The checked-in `vercel.json` sets these build values and the security headers. The Vercel Git integration should be connected to `MedFirasBenAmor/BTE` with `main` as the production branch. Future pushes to `main` then create production deployments automatically.
+The checked-in `vercel.json` sets these build values and the security headers. The Vercel Git integration is connected to `MedFirasBenAmor/BTE` with `main` as the production branch. The current production URL is https://hearlink-mvp.vercel.app. Future pushes to `main` then create production deployments automatically.
 
 ## CLI deployment
 
@@ -26,7 +26,7 @@ npx vercel link
 npx vercel --prod
 ```
 
-Use `npx vercel whoami` to inspect the active account. Never commit `.vercel/` or authentication tokens. The production URL should be added to the README after the first successful deployment.
+Use `npx vercel whoami` to inspect the active account. Never commit `.vercel/` or authentication tokens.
 
 ## Security behavior
 

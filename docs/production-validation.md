@@ -20,4 +20,6 @@ After an explicit user action, verify Web Audio API initialization, microphone p
 
 ## Release evidence
 
+Current production URL: https://hearlink-mvp.vercel.app
+
 Record the Vercel deployment URL, deployed Git SHA, build status, browser/version, and any manual result. Keep hardware results separate from automated browser results.

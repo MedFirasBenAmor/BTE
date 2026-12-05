@@ -13,7 +13,7 @@ Open the localhost URL. Microphone capture requires a secure context in producti
 
 ## Production deployment
 
-Production URL: to be recorded after the first successful Vercel deployment.
+Production URL: https://hearlink-mvp.vercel.app
 
 The deployment architecture is GitHub `main` → Vercel build (`npm ci`, `npm run build`) → static HTTPS files from `dist/`. No environment variables are required. Vercel uses the checked-in `vercel.json` for the Vite build settings and security headers. Future pushes to `main` should trigger production deployments through the Git integration.
 

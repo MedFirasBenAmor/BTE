@@ -11,6 +11,12 @@ npm run dev
 
 Open the localhost URL. Microphone capture requires a secure context in production; `localhost` is allowed for development. Build with `npm run build` and serve `dist/` from HTTPS.
 
+## Production deployment
+
+Production URL: to be recorded after the first successful Vercel deployment.
+
+The deployment architecture is GitHub `main` → Vercel build (`npm ci`, `npm run build`) → static HTTPS files from `dist/`. No environment variables are required. Vercel uses the checked-in `vercel.json` for the Vite build settings and security headers. Future pushes to `main` should trigger production deployments through the Git integration.
+
 ## Use it
 
 1. Open HearLink on the device that will provide the microphone or local media.
@@ -35,6 +41,8 @@ The output starts muted and requires an explicit Start action. Stop immediately 
 Browser audio routing and Bluetooth behavior vary by platform. Web apps cannot guarantee a selected BTE hearing aid route, measure acoustic output, remove Bluetooth latency, or intercept other applications. The app does not record conversations, transmit audio, use analytics, or claim clinical effectiveness. Test on a measurement bench before human use.
 
 See [architecture](docs/architecture.md), [audio pipeline](docs/audio-pipeline.md), [compatibility](docs/compatibility.md), [testing](docs/testing-guide.md), and [safety limitations](docs/safety-limitations.md).
+
+Deployment operations are documented in [deployment-guide](docs/deployment-guide.md), [production validation](docs/production-validation.md), and [mobile testing](docs/mobile-testing-guide.md).
 
 ## Release checks
 

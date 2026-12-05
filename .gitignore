@@ -4,6 +4,7 @@ node_modules/
 # Vite and production output
 dist/
 .vite/
+.vercel/
 
 # Test and coverage output
 coverage/

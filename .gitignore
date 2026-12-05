@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Vite and production output
+dist/
+.vite/
+
+# Test and coverage output
+coverage/
+
+# Local environment and editor files
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+.cache/
+.idea/
+.vscode/

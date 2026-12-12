@@ -1,5 +1,6 @@
 import { AudioEngine } from './audio/audio-engine.js';
 import { listAudioOutputs, setAudioSink } from './audio/audio-devices.js';
+import { mountAudioDiagnostics } from './ui/audio-diagnostics.js';
 import './styles.css';
 
 const app = document.querySelector('#app');
@@ -43,4 +44,4 @@ $('#seek').addEventListener('input', (event) => engine.media?.seek(event.target.
 async function loadOutputs() { try { const outputs = await listAudioOutputs(); outputs.forEach((device) => { const option = document.createElement('option'); option.value = device.deviceId; option.textContent = device.label || 'Available audio output'; $('#output-select').append(option); }); } catch { /* output remains system-managed */ } }
 $('#output-select').addEventListener('change', async (event) => { if (!engine.media) return; try { const changed = await setAudioSink(engine.media.element, event.target.value); if (changed) { $('#output-name').textContent = event.target.selectedOptions[0].textContent; $('#output-detail').textContent = 'Browser-selected output. The operating system may still manage routing.'; } } catch (error) { showError(error); } });
 function updateState() { const active = engine.running; $('#start-stop').classList.toggle('stop', active); $('#start-stop').setAttribute('aria-pressed', String(active)); $('#start-stop').querySelector('.button-icon').textContent = active ? '■' : '▶'; $('#start-stop').querySelector('span:last-child').textContent = active ? 'Stop listening' : 'Start listening'; $('#engine-status').textContent = active ? `${modeText[selectedMode][0]} · active` : 'Ready · output muted'; }
-engine.addEventListener('statechange', updateState); loadOutputs(); draw();
+engine.addEventListener('statechange', updateState); mountAudioDiagnostics(engine); loadOutputs(); draw();

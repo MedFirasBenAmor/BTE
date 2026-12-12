@@ -11,6 +11,10 @@ test('project exposes the expected app entry point and one managed context', () 
   assert.match(html, /src="\/src\/main\.js"/);
   assert.equal((engine.match(/new AudioContextClass/g) || []).length, 1);
   assert.match(microphone, /getUserMedia/);
+  assert.match(engine, /rawMicAnalyser/);
+  assert.match(engine, /getFloatTimeDomainData/);
+  assert.match(engine, /AudioSessionManager/);
+  assert.match(engine, /setMode\(mode\)/);
   assert.match(engine, /createDynamicsCompressor/);
 });
 

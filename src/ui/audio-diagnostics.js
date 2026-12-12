@@ -3,7 +3,7 @@ import { getAudioSessionSnapshot } from '../audio/microphone-profiles.js';
 
 const stageLabels = { rawMicrophone: 'Raw browser microphone', microphoneGain: 'Microphone gain', highPass: 'High-pass filter', lowPass: 'Low-pass filter', bass: 'Bass EQ', mid: 'Mid EQ', treble: 'Treble EQ', compressor: 'Compressor', limiter: 'Limiter', master: 'Master output' };
 
-function browserInfo() { return { userAgent: navigator.userAgent, platform: navigator.userAgentData?.platform || navigator.platform || 'Unavailable' }; }
+function browserInfo() { const ua = navigator.userAgent; return { browser: /CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Other', os: /iPhone|iPad|iPod/.test(ua) ? 'iOS/iPadOS' : /Android/.test(ua) ? 'Android' : 'Other' }; }
 function anonymize(value) { if (Array.isArray(value)) return value.map(anonymize); if (!value || typeof value !== 'object') return value; return Object.fromEntries(Object.entries(value).filter(([key]) => !['deviceId', 'groupId', 'label'].includes(key)).map(([key, item]) => [key, anonymize(item)])); }
 
 export function mountAudioDiagnostics(engine) {

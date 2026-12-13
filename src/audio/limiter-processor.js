@@ -7,7 +7,8 @@ class HearLinkLimiter extends AudioWorkletProcessor {
       const inChannel = input[c] || input[0] || [];
       const outChannel = output[c];
       for (let i = 0; i < outChannel.length; i += 1) {
-        const sample = inChannel[i] || 0;
+        const inputSample = inChannel[i];
+        const sample = Number.isFinite(inputSample) ? inputSample : 0;
         outChannel[i] = Math.max(-ceiling, Math.min(ceiling, sample));
       }
     }

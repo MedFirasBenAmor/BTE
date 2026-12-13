@@ -1,0 +1,24 @@
+{
+  "branch": "fix/hearlink-audio-reliability",
+  "commit": "f311f2a",
+  "decision": "GO_FOR_CONTROLLED_HARDWARE_TESTING",
+  "npmTest": { "passed": 14, "failed": 0, "skipped": 0, "exitCode": 0 },
+  "npmBuild": { "status": "passed", "exitCode": 0 },
+  "browser": { "playwright": "available", "chromium": "153.0.8010.12", "pageErrors": 0, "hardware": false },
+  "offlineProtection": { "rates": [44100, 48000], "maxPeak": 0.8899999856948853, "tolerance": 0.000001, "overCeilingSamples": 0, "nonFiniteOutputSamples": 0 },
+  "findings": {
+    "F01": "SOFTWARE_VERIFIED_HARDWARE_PENDING",
+    "F02": "SOFTWARE_VERIFIED_HARDWARE_PENDING",
+    "F03": "SOFTWARE_VERIFIED_HARDWARE_PENDING",
+    "F04": "SOFTWARE_VERIFIED_HARDWARE_PENDING",
+    "F05": "SOFTWARE_VERIFIED",
+    "F06": "SOFTWARE_VERIFIED_HARDWARE_PENDING",
+    "F07": "SOFTWARE_VERIFIED_HARDWARE_PENDING",
+    "F08": "SOFTWARE_VERIFIED_HARDWARE_PENDING",
+    "F09": "SOFTWARE_VERIFIED",
+    "F10": "SOFTWARE_VERIFIED",
+    "F11": "SOFTWARE_VERIFIED",
+    "F12": "SOFTWARE_VERIFIED"
+  },
+  "hardware": "pending; no iPhone, Audio2Ear, AudioLink or SONNET test performed"
+}

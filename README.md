@@ -52,4 +52,9 @@ npm run build
 ```
 
 Generated `node_modules/`, `dist/`, Vite cache, coverage, local environment files, logs, and editor metadata are excluded from Git. No license is included in this prototype release.
-# BTE
+
+The Audio diagnostics panel exports anonymized state and levels only. It never exports raw audio, conversations, credentials or persistent device identifiers. The raw microphone meter is measured before microphone gain and master volume; the processed meter is measured after master volume.
+
+Safari and iOS may couple microphone and Bluetooth routes. HearLink cannot guarantee that the built-in iPhone microphone is retained while an accessory output is active. Audio2Ear and the original MED-EL AudioLink live path require physical validation. Digital limiting does not establish safe acoustic pressure or safe cochlear-implant stimulation.
+
+See [remediation report](remediation/11-final-remediation-report.md) for the current software status.

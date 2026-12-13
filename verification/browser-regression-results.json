@@ -1,0 +1,93 @@
+{
+  "environment": {
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.8010.12 Safari/537.36",
+    "secureContext": true,
+    "output": "Chromium muted; synthetic input only"
+  },
+  "pendingStop": {
+    "state": "IDLE",
+    "running": false,
+    "liveTracks": 0,
+    "gate": "muted"
+  },
+  "concurrentStart": {
+    "state": "IDLE",
+    "liveTracks": 0
+  },
+  "trackMute": {
+    "state": "RECOVERY_REQUIRED",
+    "needsRecovery": true,
+    "gate": "muted"
+  },
+  "deviceChange": {
+    "routeEvents": 2,
+    "needsRecovery": true
+  },
+  "mediaInterruption": {
+    "state": "RECOVERY_REQUIRED",
+    "needsRecovery": true,
+    "gate": "muted"
+  },
+  "mediaMode": {
+    "activeMicTracks": 0,
+    "playRejectedInLive": true
+  },
+  "mixedMode": {
+    "activeMicTracks": 1
+  },
+  "mediaImports": {
+    "imports": 20,
+    "currentObjectUrl": true
+  },
+  "explicitRequests": [
+    {
+      "audio": {
+        "deviceId": {
+          "exact": "selected"
+        }
+      }
+    },
+    {
+      "audio": {
+        "deviceId": {
+          "exact": "selected"
+        }
+      }
+    }
+  ],
+  "explicitSelection": {
+    "code": "INPUT_SELECTION_FAILED",
+    "requests": [
+      {
+        "audio": {
+          "deviceId": {
+            "exact": "selected"
+          }
+        }
+      },
+      {
+        "audio": {
+          "deviceId": {
+            "exact": "selected"
+          }
+        }
+      }
+    ]
+  },
+  "outputRejection": {
+    "success": false,
+    "reason": "rejected",
+    "gate": "muted"
+  },
+  "stress100": {
+    "cycles": 100,
+    "liveTracks": 0,
+    "state": "IDLE"
+  },
+  "diagnosticsPrivacy": {
+    "forbiddenKeys": [],
+    "hasRawAudio": false,
+    "hasIdentifierKeys": false
+  },
+  "pageErrors": []
+}

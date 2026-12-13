@@ -1,0 +1,113 @@
+{
+  "context-creation": {
+    "kind": "context-creation",
+    "state": "ERROR",
+    "running": false,
+    "needsRecovery": false,
+    "context": "closed-or-uninitialized",
+    "liveTracks": 0,
+    "gate": "muted",
+    "protection": "unavailable"
+  },
+  "resume": {
+    "kind": "resume",
+    "state": "ERROR",
+    "running": false,
+    "needsRecovery": false,
+    "context": "closed-or-uninitialized",
+    "liveTracks": 0,
+    "gate": "muted",
+    "protection": "unavailable"
+  },
+  "get-user-media": {
+    "kind": "get-user-media",
+    "state": "ERROR",
+    "running": false,
+    "needsRecovery": false,
+    "context": "closed-or-uninitialized",
+    "liveTracks": 0,
+    "gate": "muted",
+    "protection": "unavailable"
+  },
+  "worklet-loading": {
+    "kind": "worklet-loading",
+    "state": "ERROR",
+    "running": false,
+    "needsRecovery": false,
+    "context": "closed-or-uninitialized",
+    "liveTracks": 0,
+    "gate": "muted",
+    "protection": "unavailable"
+  },
+  "graph-construction": {
+    "kind": "graph-construction",
+    "state": "ERROR",
+    "running": false,
+    "needsRecovery": false,
+    "context": "closed-or-uninitialized",
+    "liveTracks": 0,
+    "gate": "muted",
+    "protection": "unavailable"
+  },
+  "processorerror": {
+    "kind": "processorerror",
+    "state": "ERROR",
+    "running": false,
+    "needsRecovery": true,
+    "context": "running",
+    "liveTracks": 0,
+    "gate": "muted",
+    "protection": "AudioWorklet limiter"
+  },
+  "media-error": {
+    "kind": "media-error",
+    "state": "ERROR",
+    "running": false,
+    "needsRecovery": true,
+    "context": "running",
+    "liveTracks": 0,
+    "gate": "muted",
+    "protection": "AudioWorklet limiter"
+  },
+  "output-routing": {
+    "kind": "output-routing",
+    "state": "IDLE",
+    "running": false,
+    "needsRecovery": false,
+    "context": "running",
+    "liveTracks": 0,
+    "gate": "muted",
+    "protection": "AudioWorklet limiter"
+  },
+  "mode-transition": {
+    "kind": "mode-transition",
+    "state": "ERROR",
+    "running": false,
+    "needsRecovery": false,
+    "context": "closed-or-uninitialized",
+    "liveTracks": 0,
+    "gate": "muted",
+    "protection": "unavailable"
+  },
+  "recovery": {
+    "kind": "recovery",
+    "thrown": "Audio recovery failed. Output remains muted.",
+    "state": "ERROR",
+    "running": false,
+    "needsRecovery": false,
+    "context": "closed-or-uninitialized",
+    "liveTracks": 0,
+    "gate": "muted",
+    "protection": "unavailable"
+  },
+  "destruction": {
+    "kind": "destruction",
+    "state": "DESTROYED",
+    "running": false,
+    "needsRecovery": false,
+    "context": "closed-or-uninitialized",
+    "liveTracks": 0,
+    "gate": "muted",
+    "protection": "AudioWorklet limiter"
+  }
+}

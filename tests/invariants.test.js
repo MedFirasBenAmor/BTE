@@ -22,4 +22,14 @@ test('limiter source has a bounded ceiling and processor registration', () => {
   assert.match(limiter, /ceiling = 0\.89/);
   assert.match(limiter, /registerProcessor\('hearlink-limiter'/);
   assert.match(limiter, /Math\.max\(-ceiling, Math\.min\(ceiling/);
+  assert.match(limiter, /Number\.isFinite/);
+  assert.doesNotMatch(engine, /createWaveShaper/);
+});
+
+test('remediation invariants cover cancellation, strict modes and diagnostics privacy', () => {
+  assert.match(engine, /STALE_AUDIO_OPERATION/);
+  assert.match(engine, /generation/);
+  assert.match(engine, /playMedia\(\)/);
+  assert.match(engine, /AudioOutputRouter/);
+  assert.match(engine, /events: this\.eventHistory\.slice\(-100\)/);
 });

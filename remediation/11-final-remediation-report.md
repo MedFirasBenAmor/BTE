@@ -1,0 +1,20 @@
+# Final remediation report
+
+Software remediation is complete on the local branch. Automated validation passed 14/14 and the production build passed.
+
+| Finding | Root cause and correction | Source locations | Test/evidence | Status |
+|---|---|---|---|---|
+| F01 | Element sink selection did not target the graph. Added `AudioOutputRouter`, context sink feature detection, mute-before-route and explicit unsupported/rejected states. | `src/audio/audio-devices.js:10-22`, `src/audio/audio-engine.js:66`, `src/main.js:42` | Browser route rejection + unit routing tests; physical route pending | SOFTWARE_VERIFIED_HARDWARE_PENDING |
+| F02 | Pending capture had no invalidation. Generation token and late stream disposal now make Stop authoritative. | `src/audio/audio-engine.js:23,51,58-63`, `src/audio/microphone.js:47` | Browser delayed permission test: zero live tracks | SOFTWARE_VERIFIED_HARDWARE_PENDING |
+| F03 | Concurrent starts overwrote ownership. A single `startPromise`, capture owner and cleanup path now bind resources. | `src/audio/audio-engine.js:17,58-63` | Browser overlapping Start and 100-cycle stress: zero live tracks | SOFTWARE_VERIFIED_HARDWARE_PENDING |
+| F04 | WaveShaper fallback had a different ceiling. Removed it; AudioWorklet protection is required and fails closed. | `src/audio/audio-engine.js:32-38`, `src/audio/limiter-processor.js:3-16` | Offline full-chain 44.1/48 kHz: max 0.8899999857, zero over-ceiling samples | SOFTWARE_VERIFIED_HARDWARE_PENDING |
+| F05 | Observers were added without removal. Listener disposers now own every observation. | `src/audio/audio-session.js:20-36` | Repeated observation and device-change tests | SOFTWARE_VERIFIED |
+| F06 | Mute and repeated route events did not latch recovery. Track, context and device events now mute and require explicit recovery. | `src/audio/audio-engine.js:40-49`, `src/audio/audio-session.js:20-36` | Browser mute and two device changes; physical route event pending | SOFTWARE_VERIFIED_HARDWARE_PENDING |
+| F07 | Media-only contexts lacked unified observation. Context/session/visibility observation is installed for every initialized mode and every restart. | `src/audio/audio-engine.js:37,40-45,54`, `src/audio/audio-session.js:20-36` | Browser Multimedia suspension enters recovery | SOFTWARE_VERIFIED_HARDWARE_PENDING |
+| F08 | iOS capture order was applied to every platform. iOS detection now gates the special order while other platforms initialize normally. | `src/audio/audio-engine.js:52-55`, `src/audio/platform.js:1-8` | iOS detection and desktop browser checks; Safari sequencing pending | SOFTWARE_VERIFIED_HARDWARE_PENDING |
+| F09 | Initialization and worklet failures did not have one rollback path. Failed Start transactions now close/reset contexts; media and processor errors mute and require recovery. | `src/audio/audio-engine.js:24-38,49,60-65,74`, `src/audio/media-player.js` | 11 browser failure injections: no live tracks, muted gate, reset/closed contexts where applicable | SOFTWARE_VERIFIED |
+| F10 | Media handlers and device options accumulated. Media handlers bind once and device lists are replaced/deduplicated. | `src/main.js:23,39,41` | 20 browser media imports; no page errors | SOFTWARE_VERIFIED |
+| F11 | Explicit input failure silently retried with default input. Explicit policy preserves `deviceId` or fails visibly; only system-default may use browser fallback. | `src/audio/microphone.js:10-39`, `src/audio/platform.js:9-35` | Browser and unit explicit selection tests | SOFTWARE_VERIFIED |
+| F12 | UI could play media while Live was active. Engine `playMedia()` rejects Live mode. | `src/audio/audio-engine.js:73-75`, `src/main.js:40` | Browser Live playback rejection; Media/Mixed source isolation | SOFTWARE_VERIFIED |
+
+The implementation does not prove independent iPhone microphone selection, Audio2Ear coexistence, original AudioLink routing, SONNET delivery, Bluetooth stability, end-to-end latency or acoustic/implant safety. Those remain hardware tests. The previous audit evidence is retained unchanged. No deployment or push was performed.

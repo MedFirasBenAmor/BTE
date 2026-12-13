@@ -1,0 +1,20 @@
+{
+  "branch": "fix/hearlink-audio-reliability",
+  "baseline": "f311f2aca55c631e69a073ada854c1ab0c42d852",
+  "automated": { "npmTest": { "passed": 14, "failed": 0, "skipped": 0, "exitCode": 0 }, "npmBuild": { "status": "passed", "exitCode": 0 } },
+  "hardware": "not tested",
+  "findings": {
+    "F01": { "status": "SOFTWARE_VERIFIED_HARDWARE_PENDING", "evidence": "browser route rejection and routing unit tests" },
+    "F02": { "status": "SOFTWARE_VERIFIED_HARDWARE_PENDING", "evidence": "browser delayed permission test leaves zero live tracks" },
+    "F03": { "status": "SOFTWARE_VERIFIED_HARDWARE_PENDING", "evidence": "browser overlapping starts and 100-cycle stress leave zero live tracks" },
+    "F04": { "status": "SOFTWARE_VERIFIED_HARDWARE_PENDING", "evidence": "OfflineAudioContext full-chain renders at 44.1/48 kHz peak 0.8899999857" },
+    "F05": { "status": "SOFTWARE_VERIFIED", "evidence": "listener disposer and repeated device-change test" },
+    "F06": { "status": "SOFTWARE_VERIFIED_HARDWARE_PENDING", "evidence": "browser track mute and repeated device-change recovery" },
+    "F07": { "status": "SOFTWARE_VERIFIED_HARDWARE_PENDING", "evidence": "browser Multimedia suspension enters recovery after context reuse" },
+    "F08": { "status": "SOFTWARE_VERIFIED_HARDWARE_PENDING", "evidence": "iOS detection and browser acquisition checks; Safari pending" },
+    "F09": { "status": "SOFTWARE_VERIFIED", "evidence": "11 browser failure injections leave muted output and no live tracks" },
+    "F10": { "status": "SOFTWARE_VERIFIED", "evidence": "20 browser media imports and deduplicated device list behavior" },
+    "F11": { "status": "SOFTWARE_VERIFIED", "evidence": "browser and unit explicit selection failure tests" },
+    "F12": { "status": "SOFTWARE_VERIFIED", "evidence": "browser Live playback rejection and source isolation" }
+  }
+}

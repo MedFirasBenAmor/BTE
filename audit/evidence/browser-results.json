@@ -1,0 +1,105 @@
+{
+  "environment": {
+    "browser": "153.0.8010.12",
+    "input": "Generated 1 kHz sine, peak 0.05; fake capture, no physical microphone",
+    "audibleOutput": "Disabled with Chromium --mute-audio",
+    "context": "Linux desktop Chromium, NOT iOS",
+    "origin": "http://127.0.0.1:5177"
+  },
+  "rendering": {
+    "secureContext": true,
+    "mediaDevices": true,
+    "horizontalOverflow": false,
+    "start": "Ready · output muted"
+  },
+  "uiLive": "-29 dBFS RMS · -26 dBFS peak",
+  "engine": {
+    "live": {
+      "state": "running",
+      "running": true,
+      "limiter": "AudioWorkletNode",
+      "raw": {
+        "rms": 0.035467243521443835,
+        "peak": 0.0499737374484539,
+        "rmsDbfs": -29.003451262951806,
+        "peakDbfs": -26.02516338435538,
+        "clippingCount": 0,
+        "dcOffset": -0.0006435528083557074,
+        "sampleCount": 1024
+      },
+      "output": {
+        "rms": 0.01261176468047015,
+        "peak": 0.01776910573244095,
+        "rmsDbfs": -37.98448282465255,
+        "peakDbfs": -35.00668856852985,
+        "clippingCount": 0,
+        "dcOffset": -0.0002291047487688047,
+        "sampleCount": 1024
+      },
+      "sampleRate": 48000,
+      "baseLatency": 0.010666666666666666
+    },
+    "masterZero": {
+      "raw": {
+        "rms": 0.035280888482662705,
+        "peak": 0.0499737374484539,
+        "rmsDbfs": -29.04920973029471,
+        "peakDbfs": -26.02516338435538,
+        "clippingCount": 0,
+        "dcOffset": 0.00027346510375991784,
+        "sampleCount": 1024
+      },
+      "output": {
+        "rms": 0,
+        "peak": 0,
+        "rmsDbfs": null,
+        "peakDbfs": null,
+        "clippingCount": 0,
+        "dcOffset": 0,
+        "sampleCount": 1024
+      }
+    },
+    "suspended": {
+      "recovery": true,
+      "state": "suspended"
+    },
+    "recovered": {
+      "recovery": false,
+      "state": "running",
+      "running": true
+    },
+    "syntheticTrackMute": {
+      "recovery": false,
+      "running": true
+    },
+    "syntheticDeviceChanges": {
+      "eventsReceived": 1,
+      "recovery": true
+    },
+    "sequentialModes": {
+      "activeTracks": 1
+    },
+    "normalStop": {
+      "activeTracks": 0,
+      "running": false
+    },
+    "stopDuringCapture": {
+      "runningAfterStop": true,
+      "activeTracks": 1
+    },
+    "concurrentStarts": {
+      "activeTracksAfterStop": 1
+    },
+    "mediaOnlySuspension": {
+      "state": "suspended",
+      "recovery": false
+    }
+  },
+  "mediaOutput": "-35 dBFS",
+  "mediaProgressWhileLive": "0.27",
+  "injectedDenial": {
+    "message": "Audit injected denial",
+    "pressed": "false"
+  },
+  "pageErrors": []
+}

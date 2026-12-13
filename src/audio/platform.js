@@ -7,6 +7,10 @@ export function supportedAudioConstraints(supported = {}, requested = {}) {
   return Object.fromEntries(Object.entries(requested).filter(([key]) => supported[key]));
 }
 
+export function supportsConstraint(supported = {}, name) {
+  return supported[name] === true;
+}
+
 export function buildMicrophoneConstraints({ ios = false, automaticProcessing = false, deviceId = '', supported = {} } = {}) {
   const requested = {};
   if (deviceId) requested.deviceId = { exact: deviceId };

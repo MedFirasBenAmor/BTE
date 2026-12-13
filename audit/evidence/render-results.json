@@ -1,0 +1,49 @@
+{
+  "environment": {
+    "browser": "153.0.8010.12",
+    "kind": "Desktop Chromium; offline DSP render and short renderer metrics only"
+  },
+  "render": [
+    {
+      "rate": 44100,
+      "fallback": false,
+      "peak": 0.8899999856948853,
+      "aboveUnity": 0,
+      "expectedWorkletCeilingHeld": true
+    },
+    {
+      "rate": 44100,
+      "fallback": true,
+      "peak": 1.0036722421646118,
+      "aboveUnity": 14880,
+      "expectedWorkletCeilingHeld": false
+    },
+    {
+      "rate": 48000,
+      "fallback": false,
+      "peak": 0.8899999856948853,
+      "aboveUnity": 0,
+      "expectedWorkletCeilingHeld": true
+    },
+    {
+      "rate": 48000,
+      "fallback": true,
+      "peak": 1.0027225017547607,
+      "aboveUnity": 15951,
+      "expectedWorkletCeilingHeld": false
+    }
+  ],
+  "before": {
+    "JSEventListeners": 38,
+    "Nodes": 391,
+    "TaskDuration": 0.000018,
+    "JSHeapUsedSize": 2410404
+  },
+  "afterFiveSecondsLive": {
+    "JSEventListeners": 47,
+    "Nodes": 1003,
+    "TaskDuration": 0.582663,
+    "JSHeapUsedSize": 1937804
+  },
+  "limitations": "TaskDuration is renderer main-thread task time, not whole-process/audio-thread CPU. Heap is a short observation, not a leak or iPhone energy benchmark. No physical sound output."
+}

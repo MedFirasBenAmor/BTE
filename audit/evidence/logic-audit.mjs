@@ -1,0 +1,22 @@
+import { writeFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+import { getEventListeners } from 'node:events';
+import { limiterProcessorSource } from '../../src/audio/limiter-processor.js';
+import { AudioEngine } from '../../src/audio/audio-engine.js';
+import { AudioSessionManager } from '../../src/audio/audio-session.js';
+import { MicrophoneSource } from '../../src/audio/microphone.js';
+const results = { environment: { node: process.version, kind: 'Node execution and event simulation, no browser hardware' } };
+let Processor;
+runInNewContext(limiterProcessorSource, { AudioWorkletProcessor: class {}, registerProcessor: (_, cls) => Processor = cls });
+const limiter = new Processor(); const input = Float32Array.from([-4, -1, -0.89, -0.1, 0, 0.1, 0.89, 1, 4]); const output = new Float32Array(input.length);
+limiter.process([[input]], [[output]]);
+results.workletAlgorithm = { input: [...input], output: [...output], peak: Math.max(...output.map(Math.abs)), bounded: output.every(x => Math.abs(x) <= 0.890001) };
+const silence = new Float32Array(128).fill(1); limiter.process([[]], [[silence]]); results.disconnectedWorkletSilence = silence.every(x => x === 0);
+const engine = new AudioEngine(); const curve = engine.makeSoftClipCurve(); results.fallbackCurve = { min: Math.min(...curve), max: Math.max(...curve), sameCeilingAsWorklet: curve.every(x => Math.abs(x) <= 0.890001) };
+const context = new EventTarget(); context.state = 'running'; const mediaDevices = new EventTarget(); const session = new EventTarget(); session.type = 'auto'; session.state = 'active'; const manager = new AudioSessionManager({ mediaDevices, audioSession: session });
+for (let i = 0; i < 5; i++) { manager.observe(context, new EventTarget()); manager.clearObservation(); }
+results.listenerLifecycle = { contextListenersAfterFiveStartStopCycles: getEventListeners(context, 'statechange').length, sessionStateListeners: getEventListeners(session, 'statechange').length, deviceListenersAfterStop: getEventListeners(mediaDevices, 'devicechange').length };
+const calls = []; const stream = { getAudioTracks: () => [{ getSettings: () => ({}) }] };
+const microphone = new MicrophoneSource(null, { userAgent: 'iPhone', mediaDevices: { getSupportedConstraints: () => ({ deviceId: true }), getUserMedia: async c => { calls.push(c); if (calls.length === 1) throw Object.assign(new Error('synthetic missing selected device'), { name: 'OverconstrainedError' }); return stream; } } });
+await microphone.acquire({ deviceId: 'synthetic-selected-device' }); results.explicitSelectionFallback = calls;
+await writeFile(new URL('./logic-results.json', import.meta.url), JSON.stringify(results, null, 2) + '\n'); console.log(JSON.stringify(results, null, 2));

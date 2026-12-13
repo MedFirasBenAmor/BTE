@@ -1,0 +1,13 @@
+{
+  "baseline": "f311f2aca55c631e69a073ada854c1ab0c42d852",
+  "tracked_files_unchanged": true,
+  "required_deliverables_present": 12,
+  "all_json_valid": true,
+  "finding_evidence_paths_valid": true,
+  "tracked_files_hashed": 27,
+  "build_files": [
+    "dist/index.html",
+    "dist/assets/index-BwUA3TnY.css",
+    "dist/assets/index-Cya5Mf1I.js"
+  ]
+}

@@ -1,75 +1,80 @@
 import { MicrophoneSource } from './microphone.js';
 import { MediaPlayer } from './media-player.js';
 import { AudioSessionManager } from './audio-session.js';
+import { AudioOutputRouter } from './audio-devices.js';
 import { calculateSignalMetrics } from './signal-metrics.js';
 import { limiterProcessorSource } from './limiter-processor.js';
+import { isIOS } from './platform.js';
 
+export const ENGINE_STATES = Object.freeze({ IDLE: 'IDLE', STARTING: 'STARTING', RUNNING: 'RUNNING', STOPPING: 'STOPPING', INTERRUPTED: 'INTERRUPTED', RECOVERY_REQUIRED: 'RECOVERY_REQUIRED', ERROR: 'ERROR', DESTROYED: 'DESTROYED' });
+const sourceModes = new Set(['live', 'mixed']);
 const emptyMetrics = () => calculateSignalMetrics(new Float32Array());
+const redact = (value) => { if (Array.isArray(value)) return value.map(redact); if (!value || typeof value !== 'object') return value; return Object.fromEntries(Object.entries(value).filter(([key]) => !/deviceid|groupid|label|credential|account|serial/i.test(key)).map(([key, item]) => [key, redact(item)])); };
 
 export class AudioEngine extends EventTarget {
-  constructor() {
-    super();
-    this.context = null; this.mic = new MicrophoneSource(); this.media = null; this.audioSession = new AudioSessionManager(); this.running = false; this.needsRecovery = false;
-    this.mode = 'live'; this.mediaLoaded = false; this.nodes = {}; this.micGainValue = 0.55; this.mediaGainValue = 0.55; this.masterValue = 0.42;
-    this.microphoneOptions = { automaticProcessing: false, deviceId: '' }; this.bindSessionEvents();
+  constructor(navigatorRef = globalThis.navigator) {
+    super(); this.navigator = navigatorRef; this.context = null; this.mic = new MicrophoneSource(null, navigatorRef); this.media = null; this.audioSession = new AudioSessionManager(navigatorRef); this.outputRouter = null;
+    this.state = ENGINE_STATES.IDLE; this.running = false; this.needsRecovery = false; this.mode = 'live'; this.mediaLoaded = false; this.nodes = {}; this.capture = null; this.startPromise = null; this.generation = 0; this.destroyed = false;
+    this.micGainValue = 0.55; this.mediaGainValue = 0.55; this.masterValue = 0.42; this.microphoneOptions = { automaticProcessing: false, deviceId: '', inputPolicy: 'system-default' }; this.eventHistory = [];
+    this.bindSessionEvents();
   }
+  record(type, detail = {}) { this.eventHistory.push({ type, at: new Date().toISOString(), detail: redact(detail) }); if (this.eventHistory.length > 100) this.eventHistory.shift(); this.dispatchEvent(new CustomEvent('diagnostics', { detail: this.getDiagnostics() })); }
+  setState(state, detail = {}) { this.state = state; this.running = state === ENGINE_STATES.RUNNING; this.record(state === ENGINE_STATES.RUNNING ? 'START_COMPLETED' : state === ENGINE_STATES.IDLE ? 'STOP_COMPLETED' : 'STATE_CHANGED', { state, ...detail }); this.dispatchEvent(new Event('statechange')); }
+  assertCurrent(generation) { if (this.destroyed || generation !== this.generation) { const error = new Error('Audio operation was cancelled.'); error.code = 'STALE_AUDIO_OPERATION'; throw error; } }
   async initialize() {
     if (this.context) return;
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) throw new Error('Web Audio API is not supported by this browser.');
-    this.context = new AudioContextClass({ latencyHint: 'interactive' });
-    const c = this.context; const n = this.nodes;
-    n.micGain = c.createGain(); n.mediaGain = c.createGain(); n.mixer = c.createGain(); n.highpass = c.createBiquadFilter(); n.lowpass = c.createBiquadFilter();
-    n.bass = c.createBiquadFilter(); n.mid = c.createBiquadFilter(); n.treble = c.createBiquadFilter(); n.compressor = c.createDynamicsCompressor(); n.master = c.createGain(); n.processedAnalyser = c.createAnalyser();
-    n.highpass.type = 'highpass'; n.highpass.frequency.value = 70; n.lowpass.type = 'lowpass'; n.lowpass.frequency.value = 12000;
-    n.bass.type = 'lowshelf'; n.bass.frequency.value = 180; n.mid.type = 'peaking'; n.mid.frequency.value = 1000; n.mid.Q.value = 0.7; n.treble.type = 'highshelf'; n.treble.frequency.value = 4200;
-    n.compressor.threshold.value = -18; n.compressor.knee.value = 18; n.compressor.ratio.value = 4; n.compressor.attack.value = 0.008; n.compressor.release.value = 0.12;
-    n.master.gain.value = 0; n.processedAnalyser.fftSize = 1024; n.processedAnalyser.smoothingTimeConstant = 0;
-    const workletCode = URL.createObjectURL(new Blob([limiterProcessorSource], { type: 'application/javascript' }));
-    try { await c.audioWorklet.addModule(workletCode); n.limiter = new AudioWorkletNode(c, 'hearlink-limiter'); }
-    catch { n.limiter = c.createWaveShaper(); n.limiter.curve = this.makeSoftClipCurve(); n.limiter.oversample = '4x'; }
-    finally { URL.revokeObjectURL(workletCode); }
-    n.micGain.connect(n.mixer); n.mediaGain.connect(n.mixer); n.mixer.connect(n.highpass).connect(n.lowpass).connect(n.bass).connect(n.mid).connect(n.treble).connect(n.compressor).connect(n.limiter).connect(n.master).connect(n.processedAnalyser).connect(c.destination);
-    this.mic.context = c; this.media = new MediaPlayer(c); this.media.node.connect(n.mediaGain);
-    this.setGain('mic', this.micGainValue); this.setGain('media', this.mediaGainValue); this.setMaster(this.masterValue);
+    const AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AudioContextClass) throw new Error('Web Audio API is not supported by this browser.');
+    const context = new AudioContextClass({ latencyHint: 'interactive' }); this.context = context; this.mic.context = context; this.outputRouter = new AudioOutputRouter(context); const n = this.nodes;
+    try {
+      n.micGain = context.createGain(); n.mediaGain = context.createGain(); n.mixer = context.createGain(); n.highpass = context.createBiquadFilter(); n.lowpass = context.createBiquadFilter(); n.bass = context.createBiquadFilter(); n.mid = context.createBiquadFilter(); n.treble = context.createBiquadFilter(); n.compressor = context.createDynamicsCompressor(); n.master = context.createGain(); n.processedAnalyser = context.createAnalyser();
+      n.highpass.type = 'highpass'; n.highpass.frequency.value = 70; n.lowpass.type = 'lowpass'; n.lowpass.frequency.value = 12000; n.bass.type = 'lowshelf'; n.bass.frequency.value = 180; n.mid.type = 'peaking'; n.mid.frequency.value = 1000; n.mid.Q.value = 0.7; n.treble.type = 'highshelf'; n.treble.frequency.value = 4200;
+      n.compressor.threshold.value = -18; n.compressor.knee.value = 18; n.compressor.ratio.value = 4; n.compressor.attack.value = 0.008; n.compressor.release.value = 0.12; n.master.gain.value = 0; n.processedAnalyser.fftSize = 1024; n.processedAnalyser.smoothingTimeConstant = 0;
+      if (!context.audioWorklet?.addModule || !globalThis.AudioWorkletNode) throw new Error('Digital output protection is unavailable in this browser.');
+      const workletCode = URL.createObjectURL(new Blob([limiterProcessorSource], { type: 'application/javascript' }));
+      try { await context.audioWorklet.addModule(workletCode); n.limiter = new AudioWorkletNode(context, 'hearlink-limiter'); } finally { URL.revokeObjectURL(workletCode); }
+      n.limiter.addEventListener('processorerror', () => this.protectionFailure('AudioWorklet limiter failed at runtime. Output remains muted.'));
+      n.micGain.connect(n.mixer); n.mediaGain.connect(n.mixer); n.mixer.connect(n.highpass).connect(n.lowpass).connect(n.bass).connect(n.mid).connect(n.treble).connect(n.compressor).connect(n.limiter).connect(n.master).connect(n.processedAnalyser).connect(context.destination);
+      this.media = new MediaPlayer(context); this.media.node.connect(n.mediaGain); this.media.element.addEventListener('error', () => this.mediaFailure('Local media playback failed. Output remains muted.')); this.audioSession.observe(context, null); this.setGain('mic', this.micGainValue); this.setGain('media', this.mediaGainValue); this.setMaster(this.masterValue);
+    } catch (error) { this.muteOutput(); await context.close().catch(() => {}); this.context = null; this.nodes = {}; this.outputRouter = null; throw error; }
   }
   bindSessionEvents() {
-    this.audioSession.addEventListener('contextstate', (event) => { if (event.detail.state === 'interrupted' || event.detail.state === 'suspended') this.requireRecovery('Audio was interrupted. Use Recover audio after checking the phone audio route.'); });
-    this.audioSession.addEventListener('trackstate', (event) => { if (event.detail.state === 'ended') this.requireRecovery('Microphone capture ended. Check permission and audio routing, then recover.'); if (event.detail.state === 'muted') this.dispatchEvent(new CustomEvent('warning', { detail: { message: 'The microphone is temporarily muted by the browser or operating system.' } })); });
-    this.audioSession.addEventListener('routechange', () => this.requireRecovery('Audio route changed. Confirm the system output, then recover audio.'));
+    this.audioSession.addEventListener('contextstate', (event) => { const state = event.detail.state; this.record('CONTEXT_STATE_CHANGED', { state }); if (state === 'interrupted' || state === 'suspended') this.requireRecovery('Audio was interrupted. Check the phone audio route, then recover explicitly.'); if (state === 'closed' && this.state !== ENGINE_STATES.IDLE) this.protectionFailure('The audio context closed unexpectedly.'); });
+    this.audioSession.addEventListener('sessionchange', (event) => this.record('SESSION_STATE_CHANGED', event.detail));
+    this.audioSession.addEventListener('trackstate', (event) => { const state = event.detail.state; this.record(state === 'muted' ? 'TRACK_MUTED' : state === 'ended' ? 'TRACK_ENDED' : 'TRACK_UNMUTED'); if (state === 'muted' || state === 'ended') this.requireRecovery(state === 'muted' ? 'The microphone was muted by the browser or operating system. Recover explicitly after checking the route.' : 'Microphone capture ended. Check permission and audio routing, then recover.'); });
+    this.audioSession.addEventListener('routechange', () => { this.record('DEVICE_CHANGED'); this.requireRecovery('The observable audio route changed. Confirm the system output, then recover audio explicitly.'); });
+    this.audioSession.addEventListener('visibilitychange', (event) => { if (event.detail.hidden) this.requireRecovery('The page became hidden. Audio remains muted until explicit recovery.'); });
   }
-  requireRecovery(message) { if (!this.running) return; this.needsRecovery = true; this.muteOutput(); this.dispatchEvent(new CustomEvent('recoveryneeded', { detail: { message } })); }
-  muteOutput() { if (this.nodes.master && this.context) this.nodes.master.gain.setTargetAtTime(0, this.context.currentTime, 0.015); }
-  makeSoftClipCurve() { const curve = new Float32Array(44100); for (let i = 0; i < curve.length; i += 1) { const x = (i * 2) / curve.length - 1; curve[i] = Math.tanh(1.4 * x) / Math.tanh(1.4); } return curve; }
-  configureMicrophone(options = {}) { this.microphoneOptions = { ...this.microphoneOptions, ...options }; }
-  async start(mode = this.mode) {
-    this.mode = mode; this.stopSources(false);
-    // On the first iOS capture, acquire before constructing the context. This
-    // follows WebKit's documented category-change workaround while preserving
-    // the existing context for later starts and Android.
-    let pendingCapture;
-    if (!this.context && (mode === 'live' || mode === 'mixed')) { await this.audioSession.setMode(mode); pendingCapture = await this.mic.acquire(this.microphoneOptions); }
-    await this.initialize(); this.muteOutput(); await this.context.resume(); await this.audioSession.setMode(mode);
-    if (mode === 'live' || mode === 'mixed') {
-      const source = pendingCapture ? this.mic.attach(pendingCapture) : await this.mic.start(this.microphoneOptions);
-      this.nodes.rawMicAnalyser?.disconnect(); this.nodes.rawMicAnalyser = this.context.createAnalyser(); this.nodes.rawMicAnalyser.fftSize = 1024; this.nodes.rawMicAnalyser.smoothingTimeConstant = 0;
-      source.node.connect(this.nodes.rawMicAnalyser); source.node.connect(this.nodes.micGain); this.audioSession.observe(this.context, source.track);
-      this.dispatchEvent(new CustomEvent('micsettings', { detail: { ...source, stream: undefined, node: undefined, track: undefined } }));
-    }
-    this.running = true; this.needsRecovery = false; this.nodes.master.gain.setTargetAtTime(this.masterValue, this.context.currentTime, 0.035); this.dispatchEvent(new Event('statechange'));
+  muteOutput() { const gain = this.nodes.master; if (gain && this.context) { gain.gain.cancelScheduledValues(this.context.currentTime); gain.gain.setTargetAtTime(0, this.context.currentTime, 0.01); } }
+  requireRecovery(message) { if (this.state === ENGINE_STATES.IDLE || this.state === ENGINE_STATES.STOPPING || this.state === ENGINE_STATES.DESTROYED) return; this.needsRecovery = true; this.muteOutput(); this.setState(ENGINE_STATES.RECOVERY_REQUIRED, { message }); this.record('RECOVERY_REQUIRED', { message }); this.dispatchEvent(new CustomEvent('recoveryneeded', { detail: { message } })); }
+  protectionFailure(message) { this.muteOutput(); this.needsRecovery = true; this.setState(ENGINE_STATES.ERROR, { message }); this.record('PROTECTION_FAILURE', { message }); this.dispatchEvent(new CustomEvent('errorstate', { detail: { message } })); }
+  mediaFailure(message) { this.muteOutput(); this.needsRecovery = true; this.setState(ENGINE_STATES.ERROR, { message }); this.record('ENGINE_ERROR', { message, source: 'media' }); this.dispatchEvent(new CustomEvent('errorstate', { detail: { message } })); }
+  configureMicrophone(options = {}) { this.microphoneOptions = { ...this.microphoneOptions, ...options, inputPolicy: options.deviceId ? 'explicit' : options.inputPolicy || this.microphoneOptions.inputPolicy }; }
+  async acquireForStart(mode, generation) { if (!sourceModes.has(mode)) return null; const capture = await this.mic.acquire(this.microphoneOptions); try { this.assertCurrent(generation); return capture; } catch (error) { this.mic.disposeCapture(capture); throw error; } }
+  async performStart(mode, generation) {
+    this.mode = mode; this.record('START_REQUESTED', { mode }); await this.audioSession.setMode(mode); this.assertCurrent(generation); const ios = isIOS(this.navigator?.userAgent, this.navigator?.platform, this.navigator?.maxTouchPoints); let capture = null;
+    if (ios && sourceModes.has(mode)) capture = await this.acquireForStart(mode, generation); await this.initialize(); this.audioSession.observe(this.context, null); this.assertCurrent(generation); this.muteOutput(); await this.context.resume(); this.assertCurrent(generation); if (!capture && sourceModes.has(mode)) capture = await this.acquireForStart(mode, generation);
+    if (sourceModes.has(mode)) { const attached = this.mic.attach(capture); this.capture = attached; this.nodes.rawMicAnalyser?.disconnect(); this.nodes.rawMicAnalyser = this.context.createAnalyser(); this.nodes.rawMicAnalyser.fftSize = 1024; this.nodes.rawMicAnalyser.smoothingTimeConstant = 0; attached.node.connect(this.nodes.rawMicAnalyser); attached.node.connect(this.nodes.micGain); this.audioSession.observe(this.context, attached.track); this.record('MIC_ACQUIRED', { settings: attached.settings, requested: attached.requestedConstraints, fallbackUsed: attached.fallbackUsed, inputSelectionStatus: attached.inputSelectionStatus, activeInput: attached.activeInput }); this.dispatchEvent(new CustomEvent('micsettings', { detail: { ...attached, stream: undefined, node: undefined, track: undefined } })); }
+    this.assertCurrent(generation); this.needsRecovery = false; this.setState(ENGINE_STATES.RUNNING, { mode }); this.nodes.master.gain.setTargetAtTime(this.masterValue, this.context.currentTime, 0.035);
   }
-  stopSources(restoreSession = true) { this.audioSession?.clearObservation(); this.mic?.stop(); if (this.media) this.media.pause(); if (restoreSession) this.audioSession?.setMode('idle'); }
-  stop() { this.muteOutput(); this.stopSources(); this.running = false; this.needsRecovery = false; this.dispatchEvent(new Event('statechange')); }
-  async recover() { if (!this.needsRecovery) return; this.stop(); await this.start(this.mode); }
-  async setMode(mode) { this.mode = mode; if (this.running) await this.start(mode); }
+  start(mode = this.mode) {
+    if (this.destroyed) return Promise.reject(new Error('Audio engine has been destroyed.')); if (this.startPromise) return this.startPromise; const generation = ++this.generation; this.setState(ENGINE_STATES.STARTING, { mode });
+    this.startPromise = this.performStart(mode, generation).catch(async (error) => { this.cleanupSources(); this.muteOutput(); await this.disposeContext(); if (error.code !== 'STALE_AUDIO_OPERATION') { this.setState(ENGINE_STATES.ERROR, { message: error.message }); this.record(error.code === 'INPUT_SELECTION_FAILED' ? 'INPUT_SELECTION_FAILED' : 'ENGINE_ERROR', { message: error.message }); } }).finally(() => { this.startPromise = null; if (this.state === ENGINE_STATES.STARTING) this.setState(ENGINE_STATES.IDLE); }); return this.startPromise;
+  }
+  cleanupSources() { this.audioSession.clearObservation(); if (this.capture) { this.mic.disposeCapture(this.capture); this.capture = null; } else this.mic.stop(); if (this.media) this.media.pause(); this.nodes.rawMicAnalyser?.disconnect(); this.nodes.rawMicAnalyser = null; this.record('MIC_RELEASED'); }
+  async disposeContext() { const context = this.context; this.audioSession.clearObservation(); this.media?.destroy(); this.media = null; this.outputRouter?.dispose(); this.outputRouter = null; this.nodes = {}; this.context = null; if (context && context.state !== 'closed') await context.close().catch(() => {}); }
+  stop() { this.record('STOP_REQUESTED'); ++this.generation; this.setState(ENGINE_STATES.STOPPING); this.muteOutput(); this.cleanupSources(); this.needsRecovery = false; this.setState(ENGINE_STATES.IDLE); }
+  async recover() { if (!this.needsRecovery) return; const mode = this.mode; this.stop(); await this.start(mode); if (this.state === ENGINE_STATES.ERROR) throw new Error('Audio recovery failed. Output remains muted.'); this.record('RECOVERY_COMPLETED', { mode }); }
+  async setMode(mode) { if (!['live', 'media', 'mixed'].includes(mode)) throw new Error('Unsupported audio mode.'); if (this.mode === mode && !this.running && !this.startPromise) return; if (this.running || this.startPromise) { this.stop(); await this.start(mode); } else this.mode = mode; }
+  async setOutputDevice(deviceId) { await this.initialize(); this.muteOutput(); this.record('OUTPUT_SELECTION_REQUESTED', { selected: Boolean(deviceId) }); const result = await this.outputRouter.setOutput(deviceId); if (result.success) this.record('OUTPUT_SELECTION_APPLIED', { mode: result.mode }); else { this.record('OUTPUT_SELECTION_FAILED', { reason: result.reason }); this.requireRecovery(result.reason === 'unsupported' ? 'This browser cannot select the processed Web Audio output. Audio remains system-managed.' : 'The requested output route was rejected. Confirm the system output, then recover explicitly.'); } return result; }
   setGain(source, value) { const bounded = Math.max(0, Math.min(1, Number(value))); const node = source === 'mic' ? this.nodes.micGain : this.nodes.mediaGain; if (!node) { this[`${source}GainValue`] = bounded; return; } node.gain.setTargetAtTime(bounded, this.context.currentTime, 0.025); this[`${source}GainValue`] = bounded; }
-  setMaster(value) { this.masterValue = Math.max(0, Math.min(1, Number(value))); if (this.nodes.master) this.nodes.master.gain.setTargetAtTime(this.running && !this.needsRecovery ? this.masterValue : 0, this.context.currentTime, 0.035); }
+  setMaster(value) { this.masterValue = Math.max(0, Math.min(1, Number(value))); if (this.nodes.master) { this.nodes.master.gain.cancelScheduledValues(this.context.currentTime); this.nodes.master.gain.setTargetAtTime(this.running && !this.needsRecovery ? this.masterValue : 0, this.context.currentTime, 0.035); } }
   setEq(band, value) { const node = this.nodes[band]; if (node) node.gain.setTargetAtTime(Math.max(-12, Math.min(12, Number(value))), this.context.currentTime, 0.04); }
   setConversationFilter(enabled) { if (this.nodes.highpass) this.nodes.highpass.frequency.setTargetAtTime(enabled ? 220 : 70, this.context.currentTime, 0.08); if (this.nodes.lowpass) this.nodes.lowpass.frequency.setTargetAtTime(enabled ? 5000 : 12000, this.context.currentTime, 0.08); }
   metricsFrom(analyser) { if (!analyser) return emptyMetrics(); const samples = new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(samples); return calculateSignalMetrics(samples); }
-  getMicrophoneInputMetrics() { return this.metricsFrom(this.nodes.rawMicAnalyser); }
-  getProcessedOutputMetrics() { return this.metricsFrom(this.nodes.processedAnalyser); }
-  getLevel() { return this.getMicrophoneInputMetrics().peak; }
+  getMicrophoneInputMetrics() { return this.metricsFrom(this.nodes.rawMicAnalyser); } getProcessedOutputMetrics() { return this.metricsFrom(this.nodes.processedAnalyser); } getLevel() { return this.getMicrophoneInputMetrics().peak; }
   async loadMedia(file) { await this.initialize(); this.media.load(file); this.mediaLoaded = true; this.dispatchEvent(new Event('medialoaded')); }
-  destroy() { this.stop(); this.media?.destroy(); this.context?.close(); this.context = null; }
+  async playMedia() { if (this.mode === 'live') throw new Error('Multimedia playback is disabled in Live listening mode.'); if (!this.media) throw new Error('Choose a local media file first.'); await this.media.play(); }
+  pauseMedia() { this.media?.pause(); }
+  getDiagnostics() { const input = this.getMicrophoneInputMetrics(); const output = this.getProcessedOutputMetrics(); return redact({ schema: 'hearlink-diagnostics-v2', platform: { secureContext: Boolean(globalThis.isSecureContext), browser: 'browser-reported', os: 'browser-reported' }, engine: { state: this.state, mode: this.mode, contextState: this.context?.state || 'uninitialized', sampleRate: this.context?.sampleRate || null, baseLatency: this.context?.baseLatency ?? null, outputLatency: this.context?.outputLatency ?? null, protection: this.nodes.limiter ? 'AudioWorklet limiter' : 'unavailable' }, microphone: { requestedInput: this.microphoneOptions.deviceId ? 'explicit-selected' : 'system-default', activeTrackCount: this.capture?.stream?.getAudioTracks?.().length || 0, readyState: this.capture?.track?.readyState || 'none', muted: this.capture?.track?.muted ?? null, settings: this.capture?.settings || {}, inputIdentityConfidence: this.capture ? 'browser-reported-only' : 'unknown', raw: { rmsDbfs: input.rmsDbfs, peakDbfs: input.peakDbfs } }, output: { routing: this.outputRouter?.snapshot() || { mode: 'system-managed', status: 'unknown', physicalDestination: 'unknown' }, processed: { rmsDbfs: output.rmsDbfs, peakDbfs: output.peakDbfs }, gate: this.running && !this.needsRecovery ? 'open' : 'muted' }, session: this.audioSession.snapshot(), events: this.eventHistory.slice(-100) }); }
+  destroy() { if (this.destroyed) return; this.stop(); this.destroyed = true; this.audioSession.destroy(); this.media?.destroy(); this.outputRouter?.dispose(); this.context?.close(); this.context = null; this.setState(ENGINE_STATES.DESTROYED); }
 }

@@ -1,0 +1,82 @@
+[
+  {
+    "sampleRate": 44100,
+    "kind": "over-range",
+    "peak": 0.8899999856948853,
+    "overCeiling": 0,
+    "nonFinite": 0,
+    "samples": 11025
+  },
+  {
+    "sampleRate": 44100,
+    "kind": "mixed",
+    "peak": 0.8899999856948853,
+    "overCeiling": 0,
+    "nonFinite": 0,
+    "samples": 11025
+  },
+  {
+    "sampleRate": 44100,
+    "kind": "impulse",
+    "peak": 0.8899999856948853,
+    "overCeiling": 0,
+    "nonFinite": 0,
+    "samples": 11025
+  },
+  {
+    "sampleRate": 44100,
+    "kind": "silence",
+    "peak": 0,
+    "overCeiling": 0,
+    "nonFinite": 0,
+    "samples": 11025
+  },
+  {
+    "sampleRate": 44100,
+    "kind": "nonfinite",
+    "peak": 0.19259218871593475,
+    "overCeiling": 0,
+    "nonFinite": 0,
+    "samples": 11025
+  },
+  {
+    "sampleRate": 48000,
+    "kind": "over-range",
+    "peak": 0.8899999856948853,
+    "overCeiling": 0,
+    "nonFinite": 0,
+    "samples": 12000
+  },
+  {
+    "sampleRate": 48000,
+    "kind": "mixed",
+    "peak": 0.8899999856948853,
+    "overCeiling": 0,
+    "nonFinite": 0,
+    "samples": 12000
+  },
+  {
+    "sampleRate": 48000,
+    "kind": "impulse",
+    "peak": 0.8899999856948853,
+    "overCeiling": 0,
+    "nonFinite": 0,
+    "samples": 12000
+  },
+  {
+    "sampleRate": 48000,
+    "kind": "silence",
+    "peak": 0,
+    "overCeiling": 0,
+    "nonFinite": 0,
+    "samples": 12000
+  },
+  {
+    "sampleRate": 48000,
+    "kind": "nonfinite",
+    "peak": 0.18419615924358368,
+    "overCeiling": 0,
+    "nonFinite": 0,
+    "samples": 12000
+  }
+]

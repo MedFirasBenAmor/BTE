@@ -2,7 +2,9 @@
 
 ## Automated
 
-Run `npm test` for source and project invariant checks, then `npm run build` for the production bundle. These checks do not simulate a browser microphone, Bluetooth stack, or acoustic output.
+Run `npm test` for source, routing, selection, metrics and lifecycle invariant checks, then `npm run build` for the production bundle. These checks do not simulate an iPhone microphone, Bluetooth stack, Audio2Ear, AudioLink, SONNET or acoustic output.
+
+For every manual run, open Audio diagnostics and export one JSON report per test. Check that it contains no `deviceId`, `groupId`, label, credential, account or serial fields and no audio samples. Record the app commit and anonymous test ID separately.
 
 ## Manual procedure
 

@@ -1,0 +1,55 @@
+{
+  "environment": {
+    "node": "v22.23.2",
+    "kind": "Node execution and event simulation, no browser hardware"
+  },
+  "workletAlgorithm": {
+    "input": [
+      -4,
+      -1,
+      -0.8899999856948853,
+      -0.10000000149011612,
+      0,
+      0.10000000149011612,
+      0.8899999856948853,
+      1,
+      4
+    ],
+    "output": [
+      -0.8899999856948853,
+      -0.8899999856948853,
+      -0.8899999856948853,
+      -0.10000000149011612,
+      0,
+      0.10000000149011612,
+      0.8899999856948853,
+      0.8899999856948853,
+      0.8899999856948853
+    ],
+    "peak": 0.8899999856948853,
+    "bounded": true
+  },
+  "disconnectedWorkletSilence": true,
+  "fallbackCurve": {
+    "min": -1,
+    "max": 0.9999845027923584,
+    "sameCeilingAsWorklet": false
+  },
+  "listenerLifecycle": {
+    "contextListenersAfterFiveStartStopCycles": 5,
+    "sessionStateListeners": 0,
+    "deviceListenersAfterStop": 0
+  },
+  "explicitSelectionFallback": [
+    {
+      "audio": {
+        "deviceId": {
+          "exact": "synthetic-selected-device"
+        }
+      }
+    },
+    {
+      "audio": true
+    }
+  ]
+}
